@@ -1,0 +1,57 @@
+syntax = "proto3";
+
+package org.example.grpc.inventory;
+
+option java_multiple_files = true;
+option java_package = "org.example.grpc.inventory";
+
+service InventoryService {
+  rpc GetAvailableCars (GetAvailableCarsRequest) returns (GetAvailableCarsResponse);
+  rpc GetAvailableCarById (GetAvailableCarByIdRequest) returns (GetAvailableCarByIdResponse);
+}
+
+message GetAvailableCarsRequest {}
+
+message GetAvailableCarsResponse {
+  repeated Car cars = 1;
+}
+
+message GetAvailableCarByIdRequest {
+  string id = 1;
+}
+
+message GetAvailableCarByIdResponse {
+  Car car = 1;
+}
+
+message Car {
+  string id = 1;
+  string vin = 2;
+  int32 price = 3;
+  string color = 4;
+  string status = 5;
+  CarModel model = 6;
+  repeated ComponentOption installed_components = 7;
+}
+
+message CarModel {
+  string id = 1;
+  string name = 2;
+  int32 base_price = 3;
+  double engine_power = 4;
+  double engine_volume = 5;
+  string body_type = 6;
+  string brand = 7;
+  string drive_type = 8;
+  string fuel_type = 9;
+  string transmission_type = 10;
+  repeated ComponentOption base_components = 11;
+}
+
+message ComponentOption {
+  string id = 1;
+  string type = 2;
+  string name = 3;
+  int32 surcharge = 4;
+  repeated string compatible_model_ids = 5;
+}

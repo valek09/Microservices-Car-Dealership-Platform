@@ -1,0 +1,5 @@
+rootProject.name = 'car-dealership-microservices'
+
+include 'common-events'
+include 'order-service'
+include 'storage-service'

@@ -1,0 +1,312 @@
+databaseChangeLog:
+  - changeSet:
+      id: 001-create-core-schema
+      author: valek
+      changes:
+        - sql:
+            splitStatements: true
+            stripComments: true
+            sql: |
+              create table users (
+                  id uuid primary key,
+                  created_at timestamp with time zone not null default current_timestamp,
+                  updated_at timestamp with time zone not null default current_timestamp,
+                  removed boolean not null default false,
+                  full_name varchar(255) not null,
+                  role varchar(64) not null
+              );
+
+              create table car_models (
+                  id uuid primary key,
+                  created_at timestamp with time zone not null default current_timestamp,
+                  updated_at timestamp with time zone not null default current_timestamp,
+                  removed boolean not null default false,
+                  name varchar(255) not null,
+                  base_price integer not null,
+                  engine_power double precision not null,
+                  engine_volume double precision not null,
+                  body_type varchar(64) not null,
+                  brand varchar(64) not null,
+                  drive_type varchar(64) not null,
+                  fuel_type varchar(64) not null,
+                  transmission_type varchar(64) not null
+              );
+
+              create table component_options (
+                  id uuid primary key,
+                  created_at timestamp with time zone not null default current_timestamp,
+                  updated_at timestamp with time zone not null default current_timestamp,
+                  removed boolean not null default false,
+                  type varchar(64) not null,
+                  name varchar(255) not null,
+                  surcharge integer not null
+              );
+
+              create table cars (
+                  id uuid primary key,
+                  created_at timestamp with time zone not null default current_timestamp,
+                  updated_at timestamp with time zone not null default current_timestamp,
+                  removed boolean not null default false,
+                  vin varchar(255) not null unique,
+                  price integer not null,
+                  color varchar(255) not null,
+                  status varchar(64) not null,
+                  model_id uuid not null references car_models(id)
+              );
+
+              create table in_stock_car_orders (
+                  id uuid primary key,
+                  created_at timestamp with time zone not null default current_timestamp,
+                  updated_at timestamp with time zone not null default current_timestamp,
+                  removed boolean not null default false,
+                  client_id uuid not null references users(id),
+                  manager_id uuid not null references users(id),
+                  car_id uuid not null references cars(id),
+                  status varchar(64) not null
+              );
+
+              create table custom_car_orders (
+                  id uuid primary key,
+                  created_at timestamp with time zone not null default current_timestamp,
+                  updated_at timestamp with time zone not null default current_timestamp,
+                  removed boolean not null default false,
+                  client_id uuid not null references users(id),
+                  manager_id uuid not null references users(id),
+                  model_id uuid not null references car_models(id),
+                  status varchar(64) not null
+              );
+
+              create table test_drive_requests (
+                  id uuid primary key,
+                  created_at timestamp with time zone not null default current_timestamp,
+                  updated_at timestamp with time zone not null default current_timestamp,
+                  removed boolean not null default false,
+                  car_id uuid not null references cars(id),
+                  client_id uuid not null references users(id),
+                  start_time timestamp not null
+              );
+
+              create table component_compatible_models (
+                  component_id uuid not null references component_options(id),
+                  model_id uuid not null references car_models(id),
+                  primary key (component_id, model_id)
+              );
+
+              create table car_model_base_components (
+                  model_id uuid not null references car_models(id),
+                  component_id uuid not null references component_options(id),
+                  primary key (model_id, component_id)
+              );
+
+              create table car_installed_components (
+                  car_id uuid not null references cars(id),
+                  component_id uuid not null references component_options(id),
+                  primary key (car_id, component_id)
+              );
+
+              create table custom_order_selected_components (
+                  custom_order_id uuid not null references custom_car_orders(id),
+                  component_id uuid not null references component_options(id),
+                  primary key (custom_order_id, component_id)
+              );
+
+              create index idx_users_removed on users(removed);
+              create index idx_car_models_removed on car_models(removed);
+              create index idx_component_options_removed on component_options(removed);
+              create index idx_cars_removed on cars(removed);
+              create index idx_cars_status_removed on cars(status, removed);
+              create index idx_cars_model_id on cars(model_id);
+              create index idx_in_stock_orders_removed on in_stock_car_orders(removed);
+              create index idx_custom_orders_removed on custom_car_orders(removed);
+              create index idx_test_drive_requests_removed on test_drive_requests(removed);
+
+  - changeSet:
+      id: 002-seed-users-models-components-cars
+      author: valek
+      changes:
+        - sql:
+            splitStatements: true
+            stripComments: true
+            sql: |
+              insert into users (id, full_name, role)
+              values
+                  ('11111111-1111-1111-1111-111111111111', 'Ivan Client', 'CLIENT'),
+                  ('22222222-2222-2222-2222-222222222222', 'Maria Manager', 'MANAGER'),
+                  ('33333333-3333-3333-3333-333333333333', 'Oleg Warehouse', 'WAREHOUSE_ADMIN'),
+                  ('44444444-4444-4444-4444-444444444444', 'Anna Admin', 'SYSTEM_ADMIN');
+
+              insert into car_models (
+                  id, name, base_price, engine_power, engine_volume,
+                  body_type, brand, drive_type, fuel_type, transmission_type
+              )
+              values
+                  (
+                      'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+                      'Camry',
+                      3200000,
+                      249,
+                      2.5,
+                      'SEDAN',
+                      'TOYOTA',
+                      'FRONT',
+                      'PETROL',
+                      'AUTOMATIC'
+                  ),
+                  (
+                      'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
+                      'X5',
+                      7800000,
+                      340,
+                      3.0,
+                      'SUV',
+                      'BMW',
+                      'AWD',
+                      'PETROL',
+                      'AUTOMATIC'
+                  );
+
+              insert into component_options (id, type, name, surcharge)
+              values
+                  ('c1000000-0000-0000-0000-000000000001', 'ENGINE', '2.5 Petrol Engine', 0),
+                  ('c1000000-0000-0000-0000-000000000002', 'MULTIMEDIA', 'Standard Multimedia', 0),
+                  ('c1000000-0000-0000-0000-000000000003', 'INTERIOR', 'Leather Interior', 120000),
+                  ('c1000000-0000-0000-0000-000000000004', 'WHEELS', '19 inch Wheels', 90000),
+                  ('c1000000-0000-0000-0000-000000000005', 'ENGINE', '3.0 Turbo Engine', 0),
+                  ('c1000000-0000-0000-0000-000000000006', 'STEERINGWHELL', 'Heated Steering Wheel', 30000);
+
+              insert into component_compatible_models (component_id, model_id)
+              values
+                  ('c1000000-0000-0000-0000-000000000001', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
+                  ('c1000000-0000-0000-0000-000000000002', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
+                  ('c1000000-0000-0000-0000-000000000003', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
+                  ('c1000000-0000-0000-0000-000000000004', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
+                  ('c1000000-0000-0000-0000-000000000005', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'),
+                  ('c1000000-0000-0000-0000-000000000006', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb');
+
+              insert into car_model_base_components (model_id, component_id)
+              values
+                  ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'c1000000-0000-0000-0000-000000000001'),
+                  ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'c1000000-0000-0000-0000-000000000002'),
+                  ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'c1000000-0000-0000-0000-000000000005'),
+                  ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'c1000000-0000-0000-0000-000000000006');
+
+              insert into cars (id, vin, price, color, status, model_id)
+              values
+                  (
+                      'd1000000-0000-0000-0000-000000000001',
+                      'VINCAMRY0000000001',
+                      3410000,
+                      'Black',
+                      'AVAILABLE',
+                      'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+                  ),
+                  (
+                      'd1000000-0000-0000-0000-000000000002',
+                      'VINX50000000000002',
+                      7830000,
+                      'White',
+                      'RESERVED',
+                      'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
+                  );
+
+              insert into car_installed_components (car_id, component_id)
+              values
+                  ('d1000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001'),
+                  ('d1000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000002'),
+                  ('d1000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000003'),
+                  ('d1000000-0000-0000-0000-000000000002', 'c1000000-0000-0000-0000-000000000005'),
+                  ('d1000000-0000-0000-0000-000000000002', 'c1000000-0000-0000-0000-000000000006');
+
+  - changeSet:
+      id: 003-fix-seed-enum-values
+      author: valek
+      changes:
+        - sql:
+            splitStatements: true
+            stripComments: true
+            sql: |
+              update car_models
+              set brand = 'CHEVROLET',
+                  body_type = 'SEDAN',
+                  drive_type = 'FRONT',
+                  fuel_type = 'PETROL'
+              where id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+
+              update car_models
+              set brand = 'BMW',
+                  body_type = 'WAGON',
+                  drive_type = 'ALLWHEEL',
+                  fuel_type = 'PETROL'
+              where id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
+
+  - changeSet:
+      id: 004-align-user-roles-with-security-roles
+      author: valek
+      changes:
+        - sql:
+            splitStatements: true
+            stripComments: true
+            sql: |
+              update users
+              set role = 'USER'
+              where role = 'CLIENT';
+
+              update users
+              set role = 'ADMIN'
+              where role = 'SYSTEM_ADMIN';
+
+  - changeSet:
+      id: 005-add-keycloak-subject-to-users
+      author: valek
+      changes:
+        - sql:
+            splitStatements: true
+            stripComments: true
+            sql: |
+              alter table users
+              add column keycloak_subject varchar(255);
+
+              update users
+              set keycloak_subject = '00000000-0000-0000-0000-000000000101'
+              where id = '11111111-1111-1111-1111-111111111111';
+
+              update users
+              set keycloak_subject = '00000000-0000-0000-0000-000000000102'
+              where id = '22222222-2222-2222-2222-222222222222';
+
+              update users
+              set keycloak_subject = '00000000-0000-0000-0000-000000000103'
+              where id = '33333333-3333-3333-3333-333333333333';
+
+              update users
+              set keycloak_subject = '00000000-0000-0000-0000-000000000104'
+              where id = '44444444-4444-4444-4444-444444444444';
+
+              alter table users
+              add constraint uk_users_keycloak_subject unique (keycloak_subject);
+
+  - changeSet:
+      id: 006-add-messaging-tables
+      author: valek
+      changes:
+        - sql:
+            splitStatements: true
+            stripComments: true
+            sql: |
+              create table outbox_events (
+                  id uuid primary key,
+                  event_type varchar(255) not null,
+                  routing_key varchar(255) not null,
+                  payload text not null,
+                  published boolean not null default false,
+                  created_at timestamp with time zone not null,
+                  published_at timestamp with time zone
+              );
+
+              create table processed_messages (
+                  id uuid primary key,
+                  processed_at timestamp with time zone not null
+              );
+
+              create index idx_outbox_events_published_created_at
+                  on outbox_events(published, created_at);

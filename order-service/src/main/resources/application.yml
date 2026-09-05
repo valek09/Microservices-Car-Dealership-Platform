@@ -1,0 +1,55 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/order_service}
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: ${SPRING_DATASOURCE_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: true
+    open-in-view: false
+
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI:http://localhost:8081/realms/car-dealership/protocol/openid-connect/certs}
+
+  rabbitmq:
+    host: ${SPRING_RABBITMQ_HOST:localhost}
+    port: ${SPRING_RABBITMQ_PORT:5672}
+    username: ${SPRING_RABBITMQ_USERNAME:guest}
+    password: ${SPRING_RABBITMQ_PASSWORD:guest}
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    oauth:
+      client-id: ${SPRINGDOC_SWAGGER_UI_OAUTH_CLIENT_ID:car-dealership-swagger}
+      use-pkce-with-authorization-code-grant: true
+
+app:
+  keycloak:
+    base-url: ${APP_KEYCLOAK_BASE_URL:http://localhost:8081/realms/car-dealership}
+  grpc:
+    storage:
+      host: ${APP_GRPC_STORAGE_HOST:localhost}
+      port: ${APP_GRPC_STORAGE_PORT:9092}
+      timeout-ms: ${APP_GRPC_STORAGE_TIMEOUT_MS:2000}
+  outbox:
+    publish-delay-ms: ${APP_OUTBOX_PUBLISH_DELAY_MS:3000}
+
+logging:
+  level:
+    org.springframework.security: INFO
+    org.springframework.security.oauth2: INFO
